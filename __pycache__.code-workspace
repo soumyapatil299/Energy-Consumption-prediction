@@ -1,0 +1,31 @@
+{
+	"folders": [
+		{
+			"path": "__pycache__"
+		},
+		{
+			"path": "wheels_test"
+		},
+		{
+			"path": "static"
+		},
+		{
+			"path": "templates"
+		},
+		{
+			"path": "utils"
+		},
+		{
+			"path": ".venv_old"
+		},
+		{
+			"path": ".vscode"
+		},
+		{
+			"path": "models"
+		},
+		{
+			"path": ".venv"
+		}
+	]
+}

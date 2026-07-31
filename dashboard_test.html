@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Energy Analytics Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link rel="stylesheet" href="static/style_enhanced.css">
+    <style>
+        /* Additional Test Styles */
+        body {
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            font-family: 'Poppins', sans-serif;
+            padding: 20px;
+        }
+
+        .test-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(20, 20, 35, 0.8);
+            backdrop-filter: blur(10px);
+            border-radius: var(--radius-lg);
+            padding: 30px;
+            border: 1px solid var(--glass-border);
+        }
+
+        .orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.3;
+            pointer-events: none;
+            z-index: 0;
+            animation: float 20s ease-in-out infinite;
+        }
+
+        .orb-1 {
+            width: 500px;
+            height: 500px;
+            background: var(--primary-cyan);
+            top: -200px;
+            right: -200px;
+            animation-delay: 0s;
+        }
+
+        .orb-2 {
+            width: 400px;
+            height: 400px;
+            background: var(--primary-magenta);
+            bottom: -150px;
+            left: -150px;
+            animation-delay: 5s;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(30px, -30px) scale(1.1); }
+            66% { transform: translate(-20px, 20px) scale(0.9); }
+        }
+
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+        }
+
+        .toast {
+            background: rgba(0, 0, 0, 0.8);
+            border: 1px solid var(--primary-cyan);
+            color: var(--text-primary);
+            padding: 15px 20px;
+            border-radius: var(--radius-md);
+            margin-bottom: 10px;
+            animation: slideInRight 0.3s ease;
+        }
+
+        .toast.success {
+            border-color: #00ff88;
+            color: #00ff88;
+        }
+
+        .toast.error {
+            border-color: #ff3366;
+            color: #ff3366;
+        }
+
+        @keyframes slideInRight {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .test-section {
+            margin-top: 30px;
+        }
+
+        .test-title {
+            font-size: 2rem;
+            color: var(--primary-cyan);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+    </style>
+</head>
+<body>
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Main Dashboard -->
+<div class="test-container">
+    <h1 style="color: var(--primary-cyan); margin-bottom: 30px;">
+        <i class="fas fa-bolt"></i> Energy Analytics Dashboard
+    </h1>
+
+    <!-- Energy Metrics Cards Section -->
+    <div class="metrics-section">
+        <h2 style="margin-bottom: 20px; color: #00f2ff;">Key Metrics</h2>
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <div class="metric-icon">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <div class="metric-content">
+                    <div class="metric-label">Peak Consumption Hour</div>
+                    <div class="metric-value" id="peakHour">6:00 PM</div>
+                </div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-icon">
+                    <i class="fas fa-calendar"></i>
+                </div>
+                <div class="metric-content">
+                    <div class="metric-label">Best Efficiency Day</div>
+                    <div class="metric-value" id="bestDay">Sunday</div>
+                </div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-icon">
+                    <i class="fas fa-bolt"></i>
+                </div>
+                <div class="metric-content">
+                    <div class="metric-label">Avg Daily Consumption</div>
+                    <div class="metric-value" id="avgConsumption">14.8 kWh</div>
+                </div>
+            </div>
+            <div class="metric-card with-dropdown">
+                <div class="metric-icon">
+                    <i class="fas fa-chart-line"></i>
+                </div>
+                <div class="metric-content">
+                    <div class="metric-label">Monthly Trend</div>
+                    <div class="metric-value" id="monthlyTrend"><span style="color: #00ff88;">+5%</span></div>
+                </div>
+                <div class="dropdown-wrapper">
+                    <button class="dropdown-btn" id="viewDropdown" title="Change view">
+                        <i class="fas fa-chevron-down"></i>
+                    </button>
+                    <div class="dropdown-menu" id="viewMenu">
+                        <div class="dropdown-item" data-view="daily">
+                            <i class="fas fa-calendar-day"></i> Daily (7 Days)
+                        </div>
+                        <div class="dropdown-item" data-view="weekly">
+                            <i class="fas fa-calendar-week"></i> Weekly (4 Weeks)
+                        </div>
+                        <div class="dropdown-item" data-view="hourly">
+                            <i class="fas fa-hourglass-half"></i> Hourly (24 Hours)
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PDF Export Button -->
+    <div class="pdf-export-section" style="margin: 20px 0;">
+        <button class="btn-export-pdf" id="exportPdfBtn">
+            <i class="fas fa-file-pdf"></i> Save as PDF
+        </button>
+    </div>
+
+    <!-- Charts Section -->
+    <div class="test-section">
+        <h2 class="test-title">
+            <i class="fas fa-chart-line"></i> Energy Consumption Analysis
+        </h2>
+
+        <!-- Main Energy Trend Chart -->
+        <div style="background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: var(--radius-lg); padding: 20px; margin-bottom: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <h3 style="color: var(--primary-cyan); margin: 0;">Energy Consumption Trend</h3>
+                <span id="viewLabel" style="color: var(--text-secondary); font-size: 0.9rem;">Daily View</span>
+            </div>
+            <canvas id="energyTrendChart" style="max-height: 350px;"></canvas>
+        </div>
+
+        <!-- Additional Charts Grid -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 20px;">
+            <div style="background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: var(--radius-lg); padding: 20px;">
+                <h3 style="color: var(--primary-cyan); margin-top: 0;">Hourly Pattern</h3>
+                <canvas id="hourlyPatternChart" style="max-height: 250px;"></canvas>
+            </div>
+            <div style="background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: var(--radius-lg); padding: 20px;">
+                <h3 style="color: var(--primary-cyan); margin-top: 0;">Consumption Breakdown</h3>
+                <canvas id="consumptionBreakdownChart" style="max-height: 250px;"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Data Info Section -->
+    <div class="test-section">
+        <h2 class="test-title">
+            <i class="fas fa-info-circle"></i> Current Data View Information
+        </h2>
+        <div style="background: rgba(0, 242, 255, 0.1); border-left: 3px solid var(--primary-cyan); padding: 15px; border-radius: var(--radius-md);">
+            <p><strong>Current View:</strong> <span id="currentViewInfo">Daily (7 Days)</span></p>
+            <p><strong>Data Points:</strong> <span id="dataPointsInfo">7</span></p>
+            <p><strong>Time Range:</strong> <span id="timeRangeInfo">Mon - Sun</span></p>
+            <p><strong>Peak Hour:</strong> <span id="peakHourInfo">6:00 PM</span></p>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Global state
+    const App = {
+        charts: {},
+        theme: 'dark'
+    };
+
+    // Mock data for different view types
+    const mockData = {
+        daily: {
+            labels: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+            values: [13.2, 15.1, 12.8, 14.5, 16.2, 13.9, 14.8],
+            peakHour: '6:00 PM',
+            bestDay: 'Wednesday',
+            avgConsumption: '14.5 kWh',
+            viewLabel: 'Daily View',
+            dataPoints: 7,
+            timeRange: 'Mon - Sun'
+        },
+        weekly: {
+            labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4'],
+            values: [102.5, 98.3, 105.2, 101.8],
+            peakHour: '6:30 PM',
+            bestDay: 'Week 3',
+            avgConsumption: '102.0 kWh',
+            viewLabel: 'Weekly View',
+            dataPoints: 4,
+            timeRange: 'Last 4 weeks'
+        },
+        hourly: {
+            labels: ['12AM', '1AM', '2AM', '3AM', '4AM', '5AM', '6AM', '7AM', '8AM', '9AM', '10AM', '11AM',
+                    '12PM', '1PM', '2PM', '3PM', '4PM', '5PM', '6PM', '7PM', '8PM', '9PM', '10PM', '11PM'],
+            values: [0.3, 0.2, 0.2, 0.2, 0.2, 0.3, 0.5, 0.8, 1.2, 1.5, 1.4, 1.3,
+                    1.2, 1.1, 1.4, 1.6, 2.1, 2.8, 3.5, 3.2, 2.8, 2.2, 1.5, 0.8],
+            peakHour: '6:00 PM',
+            bestDay: 'Sunday',
+            avgConsumption: '14.8 kWh',
+            viewLabel: 'Hourly View',
+            dataPoints: 24,
+            timeRange: '12AM - 11PM'
+        }
+    };
+
+    let currentView = 'daily';
+
+    // Show notification
+    function showNotification(message, type = 'info') {
+        const toastContainer = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        toast.innerHTML = `
+            <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle'}"></i>
+            ${message}
+        `;
+        toastContainer.appendChild(toast);
+
+        setTimeout(() => {
+            toast.remove();
+        }, 3000);
+    }
+
+    // Initialize dropdown functionality
+    function initDropdown() {
+        const dropdownBtn = document.getElementById('viewDropdown');
+        const viewMenu = document.getElementById('viewMenu');
+        const dropdownItems = document.querySelectorAll('.dropdown-item');
+
+        dropdownBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            viewMenu.classList.toggle('active');
+        });
+
+        dropdownItems.forEach(item => {
+            item.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const view = item.dataset.view;
+                currentView = view;
+                switchDataView(view);
+                viewMenu.classList.remove('active');
+                showNotification(`Switched to ${view.charAt(0).toUpperCase() + view.slice(1)} view`, 'success');
+            });
+        });
+
+        document.addEventListener('click', () => {
+            viewMenu.classList.remove('active');
+        });
+    }
+
+    // Switch data view
+    function switchDataView(view) {
+        const data = mockData[view];
+
+        // Update metrics
+        document.getElementById('peakHour').textContent = data.peakHour;
+        document.getElementById('bestDay').textContent = data.bestDay;
+        document.getElementById('avgConsumption').textContent = data.avgConsumption;
+
+        // Update info section
+        document.getElementById('currentViewInfo').textContent = data.viewLabel;
+        document.getElementById('dataPointsInfo').textContent = data.dataPoints;
+        document.getElementById('timeRangeInfo').textContent = data.timeRange;
+        document.getElementById('peakHourInfo').textContent = data.peakHour;
+        document.getElementById('viewLabel').textContent = data.viewLabel;
+
+        // Update charts
+        updateEnergyChart(data);
+        updateBreakdownChart(data);
+    }
+
+    // Initialize charts
+    function initDashboardCharts() {
+        const data = mockData.daily;
+
+        // Energy Trend Chart
+        const ctx = document.getElementById('energyTrendChart').getContext('2d');
+        App.charts.energyTrend = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: data.labels,
+                datasets: [{
+                    label: 'Energy Consumption (kWh)',
+                    data: data.values,
+                    borderColor: '#00f2ff',
+                    backgroundColor: 'rgba(0, 242, 255, 0.1)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 6,
+                    pointBackgroundColor: '#00f2ff',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2,
+                    pointHoverRadius: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: '#f0f0ff',
+                            font: { size: 12, weight: '600' }
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                        titleColor: '#00f2ff',
+                        bodyColor: '#f0f0ff',
+                        borderColor: '#00f2ff',
+                        borderWidth: 1,
+                        titleFont: { size: 13, weight: '600' },
+                        padding: 10
+                    }
+                },
+                scales: {
+                    y: {
+                        grid: { color: 'rgba(255, 255, 255, 0.1)' },
+                        ticks: { color: '#f0f0ff' },
+                        min: 0
+                    },
+                    x: { ticks: { color: '#f0f0ff' } }
+                }
+            }
+        });
+
+        // Hourly Pattern Chart
+        const hourlyCtx = document.getElementById('hourlyPatternChart').getContext('2d');
+        App.charts.hourlyPattern = new Chart(hourlyCtx, {
+            type: 'bar',
+            data: {
+                labels: ['6AM', '9AM', '12PM', '3PM', '6PM', '9PM', '12AM'],
+                datasets: [{
+                    label: 'Avg Consumption (kWh)',
+                    data: [1.2, 2.8, 2.5, 2.2, 3.5, 2.8, 0.8],
+                    backgroundColor: '#00f2ff',
+                    borderRadius: 8,
+                    borderColor: '#00f2ff',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        labels: { color: '#f0f0ff' }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                        titleColor: '#00f2ff',
+                        bodyColor: '#f0f0ff'
+                    }
+                },
+                scales: {
+                    y: { ticks: { color: '#f0f0ff' }, min: 0 },
+                    x: { ticks: { color: '#f0f0ff' } }
+                }
+            }
+        });
+
+        // Consumption Breakdown Chart
+        const breakdownCtx = document.getElementById('consumptionBreakdownChart').getContext('2d');
+        App.charts.breakdown = new Chart(breakdownCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['HVAC', 'Lighting', 'Appliances', 'Electronics', 'Other'],
+                datasets: [{
+                    data: [35, 15, 25, 15, 10],
+                    backgroundColor: ['#00f2ff', '#ff00e4', '#b300ff', '#00ff88', '#ff6600'],
+                    borderColor: '#0a0a0f',
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            color: '#f0f0ff',
+                            padding: 15,
+                            font: { size: 12 }
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                        titleColor: '#00f2ff',
+                        bodyColor: '#f0f0ff'
+                    }
+                }
+            }
+        });
+    }
+
+    function updateEnergyChart(data) {
+        if (App.charts.energyTrend) {
+            App.charts.energyTrend.data.labels = data.labels;
+            App.charts.energyTrend.data.datasets[0].data = data.values;
+
+            if (currentView === 'hourly') {
+                App.charts.energyTrend.data.datasets[0].label = 'Hourly Consumption (kWh)';
+            } else if (currentView === 'weekly') {
+                App.charts.energyTrend.data.datasets[0].label = 'Weekly Consumption (kWh)';
+            } else {
+                App.charts.energyTrend.data.datasets[0].label = 'Daily Consumption (kWh)';
+            }
+
+            App.charts.energyTrend.update();
+        }
+    }
+
+    function updateBreakdownChart(data) {
+        if (App.charts.breakdown) {
+            App.charts.breakdown.update();
+        }
+    }
+
+    // PDF Export Function
+    async function exportDashboardToPDF() {
+        const element = document.querySelector('.test-container');
+        const button = document.getElementById('exportPdfBtn');
+
+        // Disable button during export
+        button.disabled = true;
+        button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating PDF...';
+
+        try {
+            // Capture the dashboard
+            const canvas = await html2canvas(element, {
+                backgroundColor: '#0a0a0f',
+                scale: 2,
+                useCORS: true,
+                allowTaint: true,
+                logging: false
+            });
+
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF({
+                orientation: 'portrait',
+                unit: 'mm',
+                format: 'a4'
+            });
+
+            const imgData = canvas.toDataURL('image/png');
+            const imgWidth = 210; // A4 width in mm
+            const pageHeight = 295; // A4 height in mm
+            let heightLeft = canvas.height * imgWidth / canvas.width;
+
+            let position = 0;
+
+            // Add first page
+            pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgWidth * canvas.height / canvas.width);
+            heightLeft -= pageHeight;
+
+            // Add additional pages if needed
+            while (heightLeft >= 0) {
+                position = heightLeft - canvas.height * imgWidth / canvas.width;
+                pdf.addPage();
+                pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgWidth * canvas.height / canvas.width);
+                heightLeft -= pageHeight;
+            }
+
+            // Save the PDF
+            const filename = `energy_dashboard_${currentView}_${new Date().toISOString().split('T')[0]}.pdf`;
+            pdf.save(filename);
+
+            // Show success message
+            showNotification(`✓ PDF exported successfully as ${filename}`, 'success');
+        } catch (error) {
+            console.error('PDF Export Error:', error);
+            showNotification('Error exporting PDF. Please try again.', 'error');
+        } finally {
+            // Re-enable button
+            button.disabled = false;
+            button.innerHTML = '<i class="fas fa-file-pdf"></i> Save as PDF';
+        }
+    }
+
+    // Initialize everything when page loads
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('Initializing dashboard...');
+        initDashboardCharts();
+        initDropdown();
+
+        // Add PDF export button listener
+        const exportBtn = document.getElementById('exportPdfBtn');
+        if (exportBtn) {
+            exportBtn.addEventListener('click', exportDashboardToPDF);
+        }
+
+        showNotification('Dashboard loaded successfully!', 'success');
+        console.log('Dashboard initialized ✓');
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+# Core Framework
+Flask==2.3.3
+Flask-MySQLdb==1.0.1
+Werkzeug==2.3.7
+
+# Machine Learning
+scikit-learn==1.3.0
+numpy==1.24.3
+pandas==2.0.3
+joblib==1.3.2
+imbalanced-learn==0.11.0
+
+# Data Visualization
+matplotlib==3.7.2
+seaborn==0.12.2
+plotly==5.16.1
+
+# Database
+mysqlclient==2.2.0
+SQLAlchemy==2.0.20
+alembic==1.12.0
+
+# Authentication & Security
+python-dotenv==1.0.0
+bcrypt==4.0.1
+jwt==1.3.1
+cryptography==41.0.3
+
+# API & HTTP
+requests==2.31.0
+urllib3==2.0.4
+
+# Reporting & Export
+openpyxl==3.1.2
+reportlab==4.0.4
+xhtml2pdf==0.2.13
+weasyprint==60.1
+python-docx==1.0.1
+
+# Scheduling & Async
+APScheduler==3.10.4
+celery==5.3.1
+redis==5.0.0
+
+# Email
+Flask-Mail==0.9.1
+secure-smtplib==0.1.1
+
+# Caching
+Flask-Caching==2.1.0
+
+# Development Tools
+Flask-DebugToolbar==0.13.1
+Flask-Testing==0.8.1
+pytest==7.4.2
+pytest-cov==4.1.0
+
+# Utilities
+python-dateutil==2.8.2
+pytz==2023.3
+click==8.1.7
+colorama==0.4.6
+tqdm==4.66.1
+
+# Frontend tools (via CDN - no installation needed)
+# Bootstrap 5, Chart.js, Font Awesome, Google Fonts, AOS
